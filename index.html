@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>내 맘대로 골라 읽는 책</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- QRCode 생성 라이브러리 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            paper: '#FAF7F2',
+            forest: {
+              50: '#EEF5F0',
+              100: '#D5E7DA',
+              500: '#2E6F4E',
+              600: '#23573D',
+              700: '#1B432F',
+            },
+            amberwarm: '#F59E0B',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #1F2937;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col items-center">
+
+  <!-- 앱 전체 컨테이너 (모바일 중심 반응형) -->
+  <div class="w-full max-w-md min-h-screen bg-paper flex flex-col shadow-xl relative">
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-stone-200 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="switchView('home')">
+        <span class="w-8 h-8 rounded-xl bg-forest-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">책</span>
+        <div>
+          <h1 class="text-base font-black text-forest-700 leading-tight">내 맘대로 골라 읽는 책</h1>
+          <p class="text-[11px] text-stone-500">쉬는 시간 10분, 내 취향 책 찾기</p>
+        </div>
+      </div>
+      <!-- 링크 복사 빠른 버튼 & 관리자 모드 토글 -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="copyAppLink()" class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-100 active:scale-95 transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          링크 복사
+        </button>
+        <button onclick="openAdminModal()" class="p-2 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 active:scale-95 transition relative" title="관리자 승인/등록">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <span id="pendingBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="flex-1 px-4 py-5 pb-24">
+
+      <!-- 1. 첫 화면 (Home) -->
+      <section id="view-home" class="fade-in flex flex-col items-center justify-center min-h-[70vh] text-center space-y-6">
+        <div class="space-y-2">
+          <span class="inline-block px-3 py-1 rounded-full bg-forest-100 text-forest-700 text-xs font-bold">우리 학교 키워드 책 추천</span>
+          <h2 class="text-3xl font-black text-stone-900 leading-snug">
+            지금 내 기분에<br />딱 맞는 책은?
+          </h2>
+          <p class="text-sm text-stone-500">키워드 2~3개만 고르면 바로 추천해 줘요!</p>
+        </div>
+
+        <!-- 한가운데 바로 누르는 큰 단추 하나 -->
+        <button onclick="switchView('search')" class="w-52 h-52 rounded-full bg-gradient-to-br from-forest-500 to-forest-700 text-white shadow-2xl shadow-forest-500/30 flex flex-col items-center justify-center gap-2 hover:scale-105 active:scale-95 transition transform border-8 border-forest-100">
+          <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <span class="text-xl font-black leading-tight">바로 책<br />고르러 가기</span>
+          <span class="text-xs text-forest-100 font-medium">키워드 2~3개 선택</span>
+        </button>
+
+        <!-- 그 아래 입력하고 모아 보기 단추 -->
+        <div class="w-full max-w-xs space-y-3 pt-2">
+          <button onclick="openSuggestModal(false)" class="w-full py-3.5 px-4 rounded-2xl bg-white border-2 border-forest-500 text-forest-700 font-bold text-sm shadow-sm hover:bg-forest-50 active:scale-95 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            추천 책 등록하기
+          </button>
+
+          <!-- 관리자 로그인 시에만 표시되는 버튼 -->
+          <button id="adminAllBooksBtn" onclick="openAdminBooksPage()" class="hidden w-full py-3 px-4 rounded-2xl bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs shadow-sm hover:bg-amber-200 active:scale-95 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            등록된 책 관리하기 (모아보기·수정·삭제)
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="switchView('rank')" class="py-3 rounded-2xl bg-stone-100 text-stone-700 font-bold text-xs hover:bg-stone-200 active:scale-95 transition">
+              인기 순위 보기
+            </button>
+            <button onclick="switchView('history')" class="py-3 rounded-2xl bg-stone-100 text-stone-700 font-bold text-xs hover:bg-stone-200 active:scale-95 transition">
+              내 결과 모아보기
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 순위로 보기 화면 (Rank) -->
+      <section id="view-rank" class="hidden fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-black text-stone-900">가장 많이 찜한 책</h2>
+            <p class="text-xs text-stone-500">북마크에 많이 담긴 책 순위예요</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">북마크 순</span>
+        </div>
+
+        <!-- 인기 키워드 순위 -->
+        <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-bold text-stone-500">인기 키워드 TOP 5</h3>
+          <div id="topKeywordsList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 도서 순위 리스트 -->
+        <div id="rankBookList" class="space-y-3"></div>
+      </section>
+
+      <!-- 3. 정렬 / 키워드 검색 화면 (Search) -->
+      <section id="view-search" class="hidden fade-in space-y-4">
+        <!-- 맨 위 키워드 2~3개 고를 수 있는 검색창과 최근 결과 모아보기 단추 -->
+        <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black text-stone-900">키워드 2~3개 고르기</h2>
+            <button onclick="switchView('history')" class="px-3 py-1.5 rounded-xl bg-forest-50 text-forest-700 text-xs font-bold hover:bg-forest-100 active:scale-95 transition shrink-0">
+              최근 결과 모아보기
+            </button>
+          </div>
+
+          <!-- 직접 키워드 검색 입력 -->
+          <div class="relative">
+            <input id="keywordSearchInput" type="text" placeholder="키워드 검색 (예: 판타지, 위로, 추리)" oninput="renderKeywordChips()" class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+            <svg class="w-4 h-4 text-stone-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+
+          <!-- 선택된 키워드 표시 영역 -->
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-stone-500">선택됨: <span id="selectedCount" class="font-bold text-forest-600">0</span>/3개</p>
+            <button onclick="clearSelectedKeywords()" class="text-xs text-stone-400 hover:text-stone-600 underline">초기화</button>
+          </div>
+          <div id="selectedKeywordsBar" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
+
+          <!-- 선택 가능한 키워드 칩 목록 -->
+          <div id="keywordChipsContainer" class="flex flex-wrap gap-2 pt-1 max-h-36 overflow-y-auto no-scrollbar"></div>
+
+          <button onclick="runRecommendation()" class="w-full py-3 rounded-xl bg-forest-500 text-white font-bold text-sm shadow-md hover:bg-forest-600 active:scale-95 transition">
+            이 키워드로 책 추천받기
+          </button>
+        </div>
+
+        <!-- 정렬 및 추천 결과 헤더 -->
+        <div class="flex items-center justify-between px-1">
+          <h3 id="resultHeading" class="text-sm font-bold text-stone-800">추천 도서 목록</h3>
+          <select id="sortSelect" onchange="renderBookResults()" class="text-xs bg-white border border-stone-200 rounded-lg px-2 py-1.5 font-medium text-stone-700 focus:outline-none">
+            <option value="match">키워드 일치순</option>
+            <option value="likes">인기순</option>
+            <option value="newest">최신 등록순</option>
+          </select>
+        </div>
+
+        <!-- 추천 결과 카드 목록 -->
+        <div id="bookResultsList" class="space-y-3"></div>
+      </section>
+
+      <!-- 4. 친구에게 링크로 나누기 화면 (Share) -->
+      <section id="view-share" class="hidden fade-in space-y-5">
+        <div class="text-center space-y-2 pt-4">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-forest-100 text-forest-600 flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          </div>
+          <h2 class="text-2xl font-black text-stone-900">반 단톡방에 나눠요!</h2>
+          <p class="text-sm text-stone-500">[링크 복사] 단추로 앱 주소를 복사해서<br />친구들과 서로의 인생 책을 추천해 보세요.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-4">
+          <div>
+            <label class="text-xs font-bold text-stone-500 block mb-1.5">앱 주소</label>
+            <div class="flex items-center gap-2">
+              <input id="shareUrlInput" type="text" readonly class="flex-1 px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-600 focus:outline-none" />
+              <button onclick="copyAppLink()" class="px-4 py-2.5 rounded-xl bg-forest-500 text-white text-xs font-bold hover:bg-forest-600 active:scale-95 transition shrink-0">
+                링크 복사
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-forest-50 border border-forest-100 space-y-1">
+            <p class="text-xs font-bold text-forest-700">단톡방에 이렇게 보내보세요!</p>
+            <p id="shareMessagePreview" class="text-xs text-stone-700 leading-relaxed">
+              "얘들아, 쉬는 시간에 1분 만에 키워드로 책 추천받는 앱 발견했어! 너도 골라보고 결과 공유해줘 📚"
+            </p>
+            <button onclick="copyShareMessage()" class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-forest-200 text-forest-700 text-xs font-bold hover:bg-forest-100 transition">
+              추천 멘트+링크 복사하기
+            </button>
+          </div>
+
+          <!-- 앱 QR코드 영역 -->
+          <div class="pt-3 border-t border-stone-100 flex flex-col items-center space-y-2.5">
+            <p class="text-xs font-bold text-stone-700">휴대폰 카메라로 QR코드 스캔하기</p>
+            <div id="appQrCodeBox" class="p-3 bg-white rounded-2xl border border-stone-200 shadow-inner flex items-center justify-center min-h-[168px] min-w-[168px]"></div>
+            <p id="qrTargetUrlLabel" class="text-[11px] text-stone-400 break-all text-center"></p>
+            <button onclick="downloadQrCode()" class="px-3.5 py-2 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold hover:bg-stone-200 active:scale-95 transition">
+              QR코드 이미지 저장
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
+          <h3 class="text-sm font-bold text-stone-800 mb-2">내가 최근 추천받은 책도 함께 보내요</h3>
+          <div id="shareRecentBookBox" class="text-xs text-stone-500">아직 추천 기록이 없어요. 먼저 책을 골라보세요!</div>
+        </div>
+      </section>
+
+      <!-- 5. 내 기록 보기 화면 (History) -->
+      <section id="view-history" class="hidden fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-black text-stone-900">내 결과 모아보기</h2>
+            <p class="text-xs text-stone-500">내가 추천받은 기록과 찜한 책 목록</p>
+          </div>
+          <button onclick="clearHistoryConfirm()" class="text-xs text-rose-500 font-semibold hover:underline">기록 비우기</button>
+        </div>
+
+        <!-- 탭: 추천 기록 / 찜한 책 / 내가 제안한 책 -->
+        <div class="grid grid-cols-3 gap-1 bg-stone-200/70 p-1 rounded-xl">
+          <button id="histTab-recent" onclick="switchHistoryTab('recent')" class="py-2 rounded-lg text-xs font-bold bg-white text-forest-700 shadow-sm transition">최근 추천</button>
+          <button id="histTab-saved" onclick="switchHistoryTab('saved')" class="py-2 rounded-lg text-xs font-bold text-stone-600 transition">찜한 책</button>
+          <button id="histTab-suggested" onclick="switchHistoryTab('suggested')" class="py-2 rounded-lg text-xs font-bold text-stone-600 transition">내가 등록한 책</button>
+        </div>
+
+        <div id="historyContent" class="space-y-3"></div>
+      </section>
+
+      <!-- 6. 관리자 전용: 등록된 책 모아보기 / 수정 / 삭제 페이지 (Admin Books) -->
+      <section id="view-admin-books" class="hidden fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-black text-stone-900">등록된 책 관리</h2>
+            <p class="text-xs text-stone-500">전체 도서를 모아보고 수정·삭제할 수 있어요</p>
+          </div>
+          <button onclick="switchView('home')" class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold hover:bg-stone-200 active:scale-95 transition">
+            홈으로
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="adminBookSearchInput" type="text" placeholder="제목, 저자, 키워드로 검색" oninput="renderAdminBooksPage()" class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-forest-500" />
+          <button onclick="openSuggestModal(true)" class="px-3 py-2.5 rounded-xl bg-forest-500 text-white text-xs font-bold hover:bg-forest-600 active:scale-95 transition shrink-0">
+            + 새 책 등록
+          </button>
+        </div>
+
+        <div id="adminBooksPageList" class="space-y-3"></div>
+      </section>
+
+    </main>
+
+    <!-- 하단 고정 내비게이션 바 -->
+    <nav class="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur border-t border-stone-200 px-2 py-2 grid grid-cols-5 gap-1 z-30">
+      <button onclick="switchView('home')" data-nav="home" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-forest-600 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] mt-0.5">홈</span>
+      </button>
+      <button onclick="switchView('rank')" data-nav="rank" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-stone-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px] mt-0.5">순위</span>
+      </button>
+      <button onclick="switchView('search')" data-nav="search" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-stone-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <span class="text-[10px] mt-0.5">추천</span>
+      </button>
+      <button onclick="switchView('share')" data-nav="share" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-stone-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        <span class="text-[10px] mt-0.5">공유</span>
+      </button>
+      <button onclick="switchView('history')" data-nav="history" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-stone-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+        <span class="text-[10px] mt-0.5">내 기록</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 사용자 책·키워드 등록(제안) 모달 -->
+  <div id="suggestModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-stone-900">책·키워드 등록하기</h3>
+        <button onclick="closeModal('suggestModal')" class="p-1.5 rounded-full bg-stone-100 text-stone-500">✕</button>
+      </div>
+      <p class="text-xs text-stone-500">추천하고 싶은 책과 키워드를 등록하면 <strong>관리자 승인 후</strong> 전체 학생에게 추천됩니다!</p>
+      <form onsubmit="submitBookSuggestion(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">책 제목 *</label>
+          <input id="sugTitle" required type="text" placeholder="예: 파란 파란" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">저자 *</label>
+          <input id="sugAuthor" required type="text" placeholder="예: 유지현" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">키워드 (쉼표로 구분하거나 아래에서 선택) *</label>
+          <input id="sugKeywords" required type="text" placeholder="예: 우정, 청소년 소설, 성장, 한국 소설" oninput="renderSugKeywordChips()" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+          <div id="sugKeywordChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">간단한 줄거리 *</label>
+          <textarea id="sugDesc" required rows="2" placeholder="예: 지구가 물에 잠긴 미래, 물 속에 사는 '심해수영' 선수 모파와 친구들의 꿈과 불안에 대한 이야기." class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500"></textarea>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">등록자 별명</label>
+          <input id="sugUser" type="text" placeholder="예: 2학년 3반 책벌레" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-forest-500 text-white font-bold text-sm hover:bg-forest-600 active:scale-95 transition">
+          등록 요청하기
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 관리자 비밀번호 인증 모달 -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-5 space-y-4 shadow-2xl fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-stone-900">관리자 인증</h3>
+        <button onclick="closeModal('adminLoginModal')" class="p-1.5 rounded-full bg-stone-100 text-stone-500">✕</button>
+      </div>
+      <p class="text-xs text-stone-500">관리자 전용 기능입니다. 비밀번호를 입력해 주세요.</p>
+      <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
+        <input id="adminPasswordInput" type="password" required placeholder="관리자 비밀번호" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+        <p id="adminLoginError" class="hidden text-xs text-rose-500 font-semibold">비밀번호가 일치하지 않습니다.</p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-forest-500 text-white font-bold text-sm hover:bg-forest-600 active:scale-95 transition">
+          로그인
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 관리자 승인 및 키워드 관리 모달 -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl fade-in max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-stone-900">관리자 승인 센터</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="logoutAdmin()" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-500 text-[11px] font-bold hover:bg-stone-200">로그아웃</button>
+          <button onclick="closeModal('adminModal')" class="p-1.5 rounded-full bg-stone-100 text-stone-500">✕</button>
+        </div>
+      </div>
+
+      <!-- 관리자 바로 책 등록 버튼 -->
+      <button onclick="closeModal('adminModal'); openSuggestModal(true);" class="w-full py-2.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold hover:bg-stone-200">
+        관리자 권한으로 책 바로 등록
+      </button>
+
+      <!-- 새 키워드 추가 -->
+      <div class="space-y-2 pt-2 border-t border-stone-100">
+        <h4 class="text-xs font-bold text-stone-700">새 키워드 추가</h4>
+        <div class="flex gap-2">
+          <input id="adminNewKeyword" type="text" placeholder="추가할 키워드" class="flex-1 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-forest-500" />
+          <button onclick="adminAddKeyword()" class="px-3 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold">추가</button>
+        </div>
+      </div>
+
+      <!-- 승인 대기 목록 -->
+      <div class="space-y-2 pt-2 border-t border-stone-100">
+        <h4 class="text-xs font-bold text-stone-700">승인 대기 중인 책</h4>
+        <div id="adminPendingList" class="space-y-2"></div>
+      </div>
+
+      <!-- 사용자와 관리자가 등록한 전체 책 목록 -->
+      <div class="space-y-2 pt-2 border-t border-stone-100">
+        <h4 class="text-xs font-bold text-stone-700">전체 등록된 책 목록</h4>
+        <div id="adminAllBooksList" class="space-y-2 max-h-56 overflow-y-auto no-scrollbar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 관리자 책 정보 수정 모달 -->
+  <div id="adminEditModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-stone-900">책 정보 수정</h3>
+        <button onclick="closeModal('adminEditModal')" class="p-1.5 rounded-full bg-stone-100 text-stone-500">✕</button>
+      </div>
+      <form onsubmit="saveAdminBookEdit(event)" class="space-y-3">
+        <input id="editBookId" type="hidden" />
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">책 제목 *</label>
+          <input id="editTitle" required type="text" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">저자 *</label>
+          <input id="editAuthor" required type="text" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">키워드 (쉼표로 구분) *</label>
+          <input id="editKeywords" required type="text" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-stone-700 block mb-1">간단한 줄거리 *</label>
+          <textarea id="editDesc" required rows="3" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-forest-500 text-white font-bold text-sm hover:bg-forest-600 active:scale-95 transition">
+          수정 내용 저장
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-stone-900 text-white text-xs font-semibold shadow-lg whitespace-nowrap"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'pickabook-406f9';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+      apiKey: "AIzaSyBARIaonDZDhdumxdUqanVgl0fEjP2WfPg",
+      authDomain: "pickabook-406f9.firebaseapp.com",
+      projectId: "pickabook-406f9",
+      storageBucket: "pickabook-406f9.firebasestorage.app",
+      messagingSenderId: "138193677679",
+      appId: "1:138193677679:web:22990ab17dc1e8e1438c9a"
+    };
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let cloudEnabled = false;
+
+    // 관리자 비밀번호 설정 및 인증 상태
+    const ADMIN_PASSWORD = "1215"; // 관리자 전용 비밀번호
+    let isAdminAuthenticated = false;
+
+    // 초기 데이터: 기본 키워드
+    let keywords = [
+      "우정", "고전", "청소년 소설", "사회", "역사",
+      "성장", "인문", "한국 소설", "SF", "만화"
+    ];
+
+    // 초기 데이터: 기본 도서 목록
+    let books = [
+      {
+        id: 1,
+        title: "선량한 차별주의자",
+        author: "김지혜",
+        publisher: "",
+        keywords: ["사회"],
+        desc: "평범한 일상 속에서 일어나는 차별에 대한 이야기.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000012
+      },
+      {
+        id: 2,
+        title: "사소하지만 뾰족한 순간들",
+        author: "김예원, 김완, 박산호, 이은주, 허태준",
+        publisher: "",
+        keywords: ["인문", "사회"],
+        desc: "일상의 사소한 태도에서 우리는 뾰족함을 느낄 수 있다. 당신은 어떤 태도를 선택할 것인지 묻는다.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000011
+      },
+      {
+        id: 3,
+        title: "파란 파란",
+        author: "유지현",
+        publisher: "",
+        keywords: ["우정", "청소년 소설", "성장", "한국 소설"],
+        desc: "지구가 물에 잠긴 미래, 물 속에서 사는 사람과 땅에 사는 사람으로 인류는 나뉘게 된다. 물 속에 사는 '심해수영' 종목의 선수 모파와 친구들의 꿈과 불안에 대한 이야기.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000010
+      },
+      {
+        id: 4,
+        title: "멋진 신세계",
+        author: "올더스 헉슬리",
+        publisher: "",
+        keywords: ["고전", "SF"],
+        desc: "과학기술이 고도로 발달해 모두가 행복한 유토피아에 신세계와 격리되었던 곳에서 살고 있던 주인공이 우연히 신세계에 초대받게 되며 겪는 일들을 보여준다.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000009
+      },
+      {
+        id: 5,
+        title: "공룡의 이동 경로",
+        author: "김화진",
+        publisher: "",
+        keywords: ["우정", "한국 소설"],
+        desc: "친구 관계에 관한 연작 소설. 관계에서 오는 불안과 선택에 관한 이야기.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000008
+      },
+      {
+        id: 6,
+        title: "난장이가 쏘아올린 작은 공",
+        author: "조세희",
+        publisher: "",
+        keywords: ["한국 소설", "사회"],
+        desc: "1970년대 난장이로 상징되는 도시 노동자들에 대한 이야기.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000007
+      },
+      {
+        id: 7,
+        title: "독고솜에게 반하면",
+        author: "허진희",
+        publisher: "",
+        keywords: ["우정", "청소년 소설", "한국 소설"],
+        desc: "우리는 어쩌면 소문과 편견 때문에 한 사람을 알아갈 기회를 놓치고 있는지도 모른다. 화제의 인물 '독고솜'을 중심으로 벌어지는 사건에 대한 이야기.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000006
+      },
+      {
+        id: 8,
+        title: "모비딕",
+        author: "허먼 멜빌",
+        publisher: "",
+        keywords: ["고전"],
+        desc: "거대한 고래 모비 딕을 잡기 위한 사투.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000005
+      },
+      {
+        id: 11,
+        title: "연의 편지",
+        author: "조현아",
+        publisher: "",
+        keywords: ["만화", "우정", "성장"],
+        desc: "학교폭력에 시달린 소리는 새 학교에서도 적응이 어렵다. 그러다 어느 날, 책상 서랍 밑에 붙은 발신인 불명의 편지를 발견하며 또 다음 편지를 찾으러 가는 이야기.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000004
+      },
+      {
+        id: 12,
+        title: "작별하지 않는다",
+        author: "한강",
+        publisher: "",
+        keywords: ["사회", "역사", "한국 소설"],
+        desc: "주인공 경하가 친구 인선의 부탁으로 눈 덮인 제주 집에 홀로 남아있는 새를 구하기 위해 제주로 향한다. 우여곡절 끝에 도착한 제주 집에서 경하는 인선의 어머니 정심이 겪은 4.3에 대한 일을 알게 된다.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000003
+      },
+      {
+        id: 13,
+        title: "소년이 온다",
+        author: "한강",
+        publisher: "",
+        keywords: ["사회", "역사", "한국 소설"],
+        desc: "5.18 광주 민주화 운동의 순간들을 여러 인물의 시선으로 그려낸 소설.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000002
+      },
+      {
+        id: 14,
+        title: "룩 백",
+        author: "후지모토 타츠키",
+        publisher: "",
+        keywords: ["우정", "만화"],
+        desc: "자신의 재능에 자신감이 있는 후지노와 은둔형 외톨이인 쿄모토가 만화를 계기로 만나게 된다.",
+        likes: 0,
+        bookmarks: 0,
+        status: "approved",
+        submittedBy: "관리자",
+        createdAt: 1735000001
+      }
+    ];
+
+    // 상태 변수
+    let selectedKeywords = [];
+    let savedBookIds = [];
+    let recentHistory = []; // { keywords: [], bookTitles: [], time: string }
+    let mySuggestedIds = [];
+    let currentHistoryTab = 'recent';
+    let isAdminDirectAdd = false;
+
+    const LOCAL_STATE_KEY = 'pick_a_book_local_state_v1';
+
+    function loadLocalFallback() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STATE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.keywords) && parsed.keywords.length > 0) {
+          keywords = parsed.keywords;
+        }
+        if (Array.isArray(parsed.books) && parsed.books.length > 0) {
+          books = parsed.books;
+        }
+        if (Array.isArray(parsed.savedBookIds)) {
+          savedBookIds = parsed.savedBookIds;
+        }
+        if (Array.isArray(parsed.recentHistory)) {
+          recentHistory = parsed.recentHistory;
+        }
+        if (Array.isArray(parsed.mySuggestedIds)) {
+          mySuggestedIds = parsed.mySuggestedIds;
+        }
+      } catch (err) {
+        console.warn('로컬 상태 불러오기 건너뜀:', err);
+      }
+    }
+
+    function saveLocalFallback() {
+      try {
+        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify({
+          keywords,
+          books,
+          savedBookIds,
+          recentHistory,
+          mySuggestedIds
+        }));
+      } catch (err) {
+        console.warn('로컬 상태 저장 건너뜀:', err);
+      }
+    }
+
+    // 저장소 동기화 헬퍼 (인증 후에만 호출 + 로컬 백업 유지)
+    async function syncBookToStore(book) {
+      saveLocalFallback();
+      if (!cloudEnabled || !currentUser || !db || !book) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'books', String(book.id));
+        await setDoc(ref, { ...book, id: Number(book.id) }, { merge: true });
+      } catch (err) {
+        console.error('도서 저장 실패:', err);
+      }
+    }
+
+    async function syncKeywordsToStore() {
+      saveLocalFallback();
+      if (!cloudEnabled || !currentUser || !db) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'meta', 'keywords');
+        await setDoc(ref, { list: keywords }, { merge: true });
+      } catch (err) {
+        console.error('키워드 저장 실패:', err);
+      }
+    }
+
+    async function syncUserStateToStore() {
+      saveLocalFallback();
+      if (!cloudEnabled || !currentUser || !db) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'state', 'myData');
+        await setDoc(ref, {
+          savedBookIds,
+          recentHistory,
+          mySuggestedIds,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.error('내 기록 저장 실패:', err);
+      }
+    }
+
+    function refreshAllUI() {
+      updatePendingBadge();
+      renderKeywordChips();
+      renderSelectedKeywordsBar();
+      renderBookResults();
+      renderRankView();
+      renderHistoryView();
+      renderAdminPendingList();
+      renderAdminAllBooksList();
+      renderAdminBooksPage();
+      updateShareRecentBox();
+    }
+
+    async function initStorage() {
+      if (!firebaseConfig) return;
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (initialAuthToken) {
+          await signInWithCustomToken(auth, initialAuthToken);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) return;
+        cloudEnabled = true;
+
+        // 1) 공개 도서 컬렉션 실시간 구독
+        const booksCol = collection(db, 'artifacts', appId, 'public', 'data', 'books');
+        onSnapshot(booksCol, (snapshot) => {
+          if (!snapshot.empty) {
+            const loaded = [];
+            snapshot.forEach(d => {
+              const data = d.data();
+              loaded.push({ ...data, id: Number(data.id ?? d.id) });
+            });
+            books = loaded;
+            refreshAllUI();
+          } else {
+            // 최초 1회 기본 도서 시드 저장
+            books.forEach(b => syncBookToStore(b));
+          }
+        }, (err) => console.error('도서 구독 오류:', err));
+
+        // 2) 공개 키워드 문서 실시간 구독
+        const kwDoc = doc(db, 'artifacts', appId, 'public', 'data', 'meta', 'keywords');
+        onSnapshot(kwDoc, (snap) => {
+          if (snap.exists() && Array.isArray(snap.data().list)) {
+            keywords = snap.data().list;
+            renderKeywordChips();
+            renderSugKeywordChips();
+          } else {
+            syncKeywordsToStore();
+          }
+        }, (err) => console.error('키워드 구독 오류:', err));
+
+        // 3) 사용자별 내 기록(최근 추천, 찜, 등록한 책) 실시간 구독
+        const userDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'state', 'myData');
+        onSnapshot(userDoc, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            savedBookIds = Array.isArray(data.savedBookIds) ? data.savedBookIds : [];
+            recentHistory = Array.isArray(data.recentHistory) ? data.recentHistory : [];
+            mySuggestedIds = Array.isArray(data.mySuggestedIds) ? data.mySuggestedIds : [];
+            refreshAllUI();
+          }
+        }, (err) => console.error('내 기록 구독 오류:', err));
+
+      } catch (err) {
+        console.error('저장소 초기화 실패:', err);
+      }
+    }
+
+    // 초기화
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalFallback();
+      document.getElementById('shareUrlInput').value = window.location.href;
+      renderAppQrCode();
+      refreshAllUI();
+      initStorage();
+    });
+
+    // 화면 전환
+    function switchView(viewName) {
+      const views = ['home', 'rank', 'search', 'share', 'history', 'admin-books'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === viewName) {
+          btn.classList.add('text-forest-600', 'font-bold');
+          btn.classList.remove('text-stone-500');
+        } else {
+          btn.classList.remove('text-forest-600', 'font-bold');
+          btn.classList.add('text-stone-500');
+        }
+      });
+
+      if (viewName === 'rank') renderRankView();
+      if (viewName === 'history') renderHistoryView();
+      if (viewName === 'share') {
+        updateShareRecentBox();
+        renderAppQrCode();
+      }
+      if (viewName === 'admin-books') renderAdminBooksPage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openAdminBooksPage() {
+      if (!isAdminAuthenticated) {
+        openAdminModal();
+        return;
+      }
+      switchView('admin-books');
+    }
+
+    function renderAdminBooksPage() {
+      const container = document.getElementById('adminBooksPageList');
+      if (!container) return;
+      const query = (document.getElementById('adminBookSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = books.filter(b => {
+        if (!query) return true;
+        return (
+          b.title.toLowerCase().includes(query) ||
+          b.author.toLowerCase().includes(query) ||
+          b.keywords.some(k => k.toLowerCase().includes(query))
+        );
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-stone-400 border border-stone-200">검색된 책이 없어요.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(b => `
+        <article class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm space-y-2.5 fade-in">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 class="text-base font-black text-stone-900 leading-tight">${b.title}</h4>
+              <p class="text-xs text-stone-500 mt-0.5">${b.author} · 등록: ${b.submittedBy}</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${b.status === 'approved' ? 'bg-forest-100 text-forest-700' : 'bg-amber-100 text-amber-800'}">
+              ${b.status === 'approved' ? '승인됨' : '승인 대기'}
+            </span>
+          </div>
+          <p class="text-xs text-stone-600 leading-relaxed">${b.desc}</p>
+          <div class="flex flex-wrap gap-1">
+            ${b.keywords.map(k => `<span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[11px] font-semibold">#${k}</span>`).join('')}
+          </div>
+          <div class="flex gap-2 pt-1">
+            ${b.status === 'pending' ? `<button onclick="approveBook(${b.id})" class="flex-1 py-2 rounded-xl bg-forest-500 text-white text-xs font-bold hover:bg-forest-600 transition">승인</button>` : ''}
+            <button onclick="openAdminEditModal(${b.id})" class="flex-1 py-2 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold hover:bg-amber-200 transition">수정</button>
+            <button onclick="deleteBook(${b.id})" class="flex-1 py-2 rounded-xl bg-rose-100 text-rose-600 text-xs font-bold hover:bg-rose-200 transition">삭제</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // 추천 실행 및 기록 저장
+    function runRecommendation() {
+      if (selectedKeywords.length === 0) {
+        showToast('최소 1개 이상의 키워드를 선택해 주세요!');
+        return;
+      }
+      const matched = getSortedBooks();
+      const topTitles = matched.slice(0, 3).map(b => b.title);
+      const now = new Date();
+      const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      recentHistory.unshift({
+        keywords: [...selectedKeywords],
+        bookTitles: topTitles,
+        time: timeStr
+      });
+      syncUserStateToStore();
+
+      renderBookResults();
+      showToast(`'${selectedKeywords.join(', ')}' 키워드 결과를 내 기록에 저장했어요!`);
+    }
+
+    function getSortedBooks() {
+      const sortBy = document.getElementById('sortSelect').value;
+      let approvedBooks = books.filter(b => b.status === 'approved');
+
+      // 선택한 키워드가 있을 경우 선택된 모든 키워드를 포함한 책만 필터링
+      if (selectedKeywords.length > 0) {
+        approvedBooks = approvedBooks.filter(book =>
+          selectedKeywords.every(k => book.keywords.includes(k))
+        );
+      }
+
+      const withScore = approvedBooks.map(book => {
+        const matchCount = selectedKeywords.filter(k => book.keywords.includes(k)).length;
+        return { ...book, matchCount };
+      });
+
+      if (sortBy === 'match') {
+        withScore.sort((a, b) => b.matchCount - a.matchCount || b.likes - a.likes);
+      } else if (sortBy === 'likes') {
+        withScore.sort((a, b) => b.likes - a.likes);
+      } else if (sortBy === 'newest') {
+        withScore.sort((a, b) => b.createdAt - a.createdAt);
+      }
+
+      return withScore;
+    }
+
+    // 책 카드 렌더링
+    function createBookCard(book, rankNum = null) {
+      const isSaved = savedBookIds.includes(book.id);
+      const bookmarkCount = getBookmarkCount(book);
+      return `
+        <article class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm space-y-2.5 fade-in">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5">
+              ${rankNum !== null ? `<span class="w-6 h-6 rounded-lg ${rankNum <= 3 ? 'bg-amber-400 text-stone-900' : 'bg-stone-100 text-stone-600'} text-xs font-black flex items-center justify-center shrink-0 mt-0.5">${rankNum}</span>` : ''}
+              <div>
+                <h4 class="text-base font-black text-stone-900 leading-tight">${book.title}</h4>
+                <p class="text-xs text-stone-500 mt-0.5">${book.author}</p>
+              </div>
+            </div>
+            <button onclick="toggleSaveBook(${book.id})" class="px-2 py-1.5 rounded-xl transition active:scale-90 flex items-center gap-1 ${isSaved ? 'bg-rose-50 text-rose-500' : 'bg-stone-50 text-stone-400 hover:text-stone-600'}" title="내 기록에 찜하기">
+              <svg class="w-4 h-4" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+              <span class="text-[11px] font-bold">${bookmarkCount}</span>
+            </button>
+          </div>
+          <p class="text-xs text-stone-600 leading-relaxed">${book.desc}</p>
+          <div class="flex items-center justify-between pt-1">
+            <div class="flex flex-wrap gap-1">
+              ${book.keywords.map(k => `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${selectedKeywords.includes(k) ? 'bg-forest-500 text-white' : 'bg-stone-100 text-stone-600'}">#${k}</span>`).join('')}
+            </div>
+            <button onclick="likeBook(${book.id})" class="px-2.5 py-1 rounded-full bg-forest-50 text-forest-700 text-xs font-bold hover:bg-forest-100 active:scale-95 transition shrink-0">
+              추천 ${book.likes}
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderBookResults() {
+      const list = document.getElementById('bookResultsList');
+      const heading = document.getElementById('resultHeading');
+      const sorted = getSortedBooks();
+
+      heading.textContent = selectedKeywords.length > 0
+        ? `'${selectedKeywords.join(' · ')}' 맞춤 추천 (${sorted.length})`
+        : `전체 추천 도서 (${sorted.length})`;
+
+      if (sorted.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-stone-400 border border-stone-200">선택한 키워드에 맞는 책이 아직 없어요.</div>`;
+        return;
+      }
+
+      list.innerHTML = sorted.map(b => createBookCard(b)).join('');
+    }
+
+    // 추천(좋아요) 수 증가
+    function likeBook(id) {
+      const target = books.find(b => b.id === id);
+      if (!target) return;
+      target.likes = (typeof target.likes === 'number' ? target.likes : 0) + 1;
+      syncBookToStore(target);
+      showToast(`'${target.title}' 추천을 눌렀어요!`);
+      renderBookResults();
+      renderRankView();
+    }
+
+    // 북마크(찜) 수 계산: 내 북마크 여부와 누적 북마크 카운트를 반영
+    function getBookmarkCount(book) {
+      const baseCount = typeof book.bookmarks === 'number' ? book.bookmarks : 0;
+      return baseCount;
+    }
+
+    function toggleSaveBook(id) {
+      const target = books.find(b => b.id === id);
+      if (!target) return;
+      if (typeof target.bookmarks !== 'number') target.bookmarks = 0;
+
+      if (savedBookIds.includes(id)) {
+        savedBookIds = savedBookIds.filter(item => item !== id);
+        target.bookmarks = Math.max(0, target.bookmarks - 1);
+        showToast('찜 목록에서 뺐어요.');
+      } else {
+        savedBookIds.push(id);
+        target.bookmarks += 1;
+        showToast('내 결과 모아보기에 찜했어요!');
+      }
+      syncBookToStore(target);
+      syncUserStateToStore();
+      renderBookResults();
+      renderRankView();
+      renderHistoryView();
+    }
+
+    // 2. 순위 화면 렌더링 (북마크 개수 기준 정렬)
+    function renderRankView() {
+      const approved = books
+        .filter(b => b.status === 'approved')
+        .sort((a, b) => getBookmarkCount(b) - getBookmarkCount(a) || b.likes - a.likes);
+      document.getElementById('rankBookList').innerHTML = approved.map((b, i) => createBookCard(b, i + 1)).join('');
+
+      const kwCount = {};
+      approved.forEach(b => b.keywords.forEach(k => { kwCount[k] = (kwCount[k] || 0) + getBookmarkCount(b); }));
+      const topKws = Object.entries(kwCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+      document.getElementById('topKeywordsList').innerHTML = topKws.map(([k], idx) => `
+        <button onclick="selectedKeywords=['${k}']; switchView('search'); renderKeywordChips(); renderSelectedKeywordsBar(); renderBookResults();" class="px-3 py-1.5 rounded-full bg-forest-50 text-forest-700 text-xs font-bold border border-forest-100 hover:bg-forest-100 transition">
+          ${idx + 1}. #${k}
+        </button>
+      `).join('');
+    }
+
+    // 4. 공유 화면 최근 추천 박스
+    function updateShareRecentBox() {
+      const box = document.getElementById('shareRecentBookBox');
+      if (recentHistory.length === 0) {
+        box.textContent = '아직 추천 기록이 없어요. 먼저 책을 골라보세요!';
+        return;
+      }
+      const latest = recentHistory[0];
+      box.innerHTML = `<span class="font-bold text-forest-700">#${latest.keywords.join(' #')}</span> 키워드로 추천받은 책: <strong>${latest.bookTitles.join(', ')}</strong>`;
+    }
+
+    // 앱 접속용 QR코드 렌더링 및 저장
+    let qrInstance = null;
+    function renderAppQrCode() {
+      const box = document.getElementById('appQrCodeBox');
+      const label = document.getElementById('qrTargetUrlLabel');
+      const url = window.location.href;
+      if (label) label.textContent = url;
+      if (!box || typeof QRCode === 'undefined') return;
+
+      box.innerHTML = '';
+      qrInstance = new QRCode(box, {
+        text: url,
+        width: 144,
+        height: 144,
+        colorDark: '#1B432F',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function downloadQrCode() {
+      const box = document.getElementById('appQrCodeBox');
+      if (!box) return;
+      const img = box.querySelector('img');
+      const canvas = box.querySelector('canvas');
+      const dataUrl = (img && img.src) ? img.src : (canvas ? canvas.toDataURL('image/png') : '');
+      if (!dataUrl) {
+        showToast('QR코드를 아직 불러오지 못했어요.');
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = '내맘대로골라읽는책_QR코드.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('QR코드 이미지를 저장했어요!');
+    }
+
+    // 5. 내 기록 보기 화면 렌더링
+    function switchHistoryTab(tab) {
+      currentHistoryTab = tab;
+      ['recent', 'saved', 'suggested'].forEach(t => {
+        const el = document.getElementById(`histTab-${t}`);
+        if (t === tab) {
+          el.classList.add('bg-white', 'text-forest-700', 'shadow-sm');
+          el.classList.remove('text-stone-600');
+        } else {
+          el.classList.remove('bg-white', 'text-forest-700', 'shadow-sm');
+          el.classList.add('text-stone-600');
+        }
+      });
+      renderHistoryView();
+    }
+
+    function renderHistoryView() {
+      const container = document.getElementById('historyContent');
+      if (currentHistoryTab === 'recent') {
+        if (recentHistory.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-stone-400 border border-stone-200">아직 추천 기록이 없어요.<br />키워드를 골라 추천받아 보세요!</div>`;
+          return;
+        }
+        container.innerHTML = recentHistory.map(h => `
+          <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex flex-wrap gap-1">${h.keywords.map(k => `<span class="px-2 py-0.5 rounded-full bg-forest-100 text-forest-700 text-[11px] font-bold">#${k}</span>`).join('')}</div>
+              <span class="text-[11px] text-stone-400">${h.time}</span>
+            </div>
+            <p class="text-xs text-stone-700">추천 책: <strong>${h.bookTitles.join(', ')}</strong></p>
+          </div>
+        `).join('');
+      } else if (currentHistoryTab === 'saved') {
+        const saved = books.filter(b => savedBookIds.includes(b.id));
+        if (saved.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-stone-400 border border-stone-200">찜한 책이 없어요. 책 오른쪽의 북마크를 눌러보세요!</div>`;
+          return;
+        }
+        container.innerHTML = saved.map(b => createBookCard(b)).join('');
+      } else {
+        const mine = books.filter(b => mySuggestedIds.includes(b.id));
+        if (mine.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-stone-400 border border-stone-200">등록한 책이 없어요.</div>`;
+          return;
+        }
+        container.innerHTML = mine.map(b => `
+          <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm flex items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-bold text-stone-900">${b.title}</h4>
+              <p class="text-xs text-stone-500">${b.author} · ${b.keywords.map(k => `#${k}`).join(' ')}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${b.status === 'approved' ? 'bg-forest-100 text-forest-700' : 'bg-amber-100 text-amber-800'}">
+              ${b.status === 'approved' ? '승인 완료' : '승인 대기'}
+            </span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function clearHistoryConfirm() {
+      recentHistory = [];
+      syncUserStateToStore();
+      renderHistoryView();
+      showToast('최근 추천 기록을 비웠어요.');
+    }
+
+    // 모달 제어
+    function openSuggestModal(adminDirect = false) {
+      isAdminDirectAdd = adminDirect;
+      document.getElementById('suggestModal').classList.remove('hidden');
+      renderSugKeywordChips();
+    }
+
+    function renderSugKeywordChips() {
+      const input = document.getElementById('sugKeywords');
+      if (!input) return;
+      const current = input.value.split(',').map(k => k.trim()).filter(Boolean);
+      const container = document.getElementById('sugKeywordChips');
+      if (!container) return;
+      container.innerHTML = keywords.map(k => {
+        const selected = current.includes(k);
+        return `
+          <button type="button" onclick="toggleSugKeyword('${k}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+            selected ? 'bg-forest-500 text-white border-forest-500' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+          }">
+            #${k}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleSugKeyword(kw) {
+      const input = document.getElementById('sugKeywords');
+      let current = input.value.split(',').map(k => k.trim()).filter(Boolean);
+      if (current.includes(kw)) {
+        current = current.filter(k => k !== kw);
+      } else {
+        current.push(kw);
+      }
+      input.value = current.join(', ');
+      renderSugKeywordChips();
+    }
+
+    function openAdminModal() {
+      if (!isAdminAuthenticated) {
+        document.getElementById('adminLoginError').classList.add('hidden');
+        document.getElementById('adminPasswordInput').value = '';
+        document.getElementById('adminLoginModal').classList.remove('hidden');
+        return;
+      }
+      renderAdminPendingList();
+      renderAdminAllBooksList();
+      document.getElementById('adminModal').classList.remove('hidden');
+    }
+
+    function verifyAdminPassword(e) {
+      e.preventDefault();
+      const input = document.getElementById('adminPasswordInput').value;
+      if (input === ADMIN_PASSWORD) {
+        isAdminAuthenticated = true;
+        document.getElementById('adminAllBooksBtn').classList.remove('hidden');
+        updatePendingBadge();
+        closeModal('adminLoginModal');
+        renderAdminPendingList();
+        renderAdminAllBooksList();
+        document.getElementById('adminModal').classList.remove('hidden');
+        showToast('관리자 모드로 로그인했어요.');
+      } else {
+        document.getElementById('adminLoginError').classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminAuthenticated = false;
+      document.getElementById('adminAllBooksBtn').classList.add('hidden');
+      updatePendingBadge();
+      closeModal('adminModal');
+      showToast('관리자 모드에서 로그아웃했어요.');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // 사용자 책/키워드 등록 (승인 요청)
+    function submitBookSuggestion(e) {
+      e.preventDefault();
+      const title = document.getElementById('sugTitle').value.trim();
+      const author = document.getElementById('sugAuthor').value.trim();
+      const rawKeywords = document.getElementById('sugKeywords').value.split(',').map(k => k.trim()).filter(Boolean);
+      const desc = document.getElementById('sugDesc').value.trim();
+      const user = document.getElementById('sugUser').value.trim() || '익명 학생';
+
+      const newId = Date.now();
+      const newBook = {
+        id: newId,
+        title,
+        author,
+        keywords: rawKeywords,
+        desc,
+        likes: 0,
+        bookmarks: 0,
+        status: isAdminDirectAdd ? 'approved' : 'pending',
+        submittedBy: isAdminDirectAdd ? '관리자' : user,
+        createdAt: Math.floor(Date.now() / 1000)
+      };
+
+      books.unshift(newBook);
+      syncBookToStore(newBook);
+
+      if (isAdminDirectAdd) {
+        let kwChanged = false;
+        rawKeywords.forEach(k => {
+          if (!keywords.includes(k)) {
+            keywords.push(k);
+            kwChanged = true;
+          }
+        });
+        if (kwChanged) syncKeywordsToStore();
+        showToast('관리자 권한으로 바로 등록되었어요!');
+      } else {
+        mySuggestedIds.unshift(newId);
+        syncUserStateToStore();
+        showToast('승인 요청 완료! 관리자 승인 후 공개됩니다.');
+      }
+
+      e.target.reset();
+      closeModal('suggestModal');
+      refreshAllUI();
+    }
+
+    // 관리자 승인/거절 및 키워드 추가
+    function updatePendingBadge() {
+      const count = books.filter(b => b.status === 'pending').length;
+      const badge = document.getElementById('pendingBadge');
+      if (isAdminAuthenticated && count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderAdminPendingList() {
+      const pending = books.filter(b => b.status === 'pending');
+      const container = document.getElementById('adminPendingList');
+      if (!container) return;
+      if (pending.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400 py-3 text-center bg-stone-50 rounded-xl">대기 중인 책이 없어요.</p>`;
+        return;
+      }
+      container.innerHTML = pending.map(b => `
+        <div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-2">
+          <div>
+            <p class="text-sm font-bold text-stone-900">${b.title} <span class="text-xs font-normal text-stone-500">(${b.author})</span></p>
+            <p class="text-[11px] text-stone-600">${b.desc}</p>
+            <p class="text-[11px] text-forest-700 font-semibold mt-1">${b.keywords.map(k => `#${k}`).join(' ')} · 등록: ${b.submittedBy}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openAdminEditModal(${b.id})" class="flex-1 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">수정</button>
+            <button onclick="approveBook(${b.id})" class="flex-1 py-1.5 rounded-lg bg-forest-500 text-white text-xs font-bold">승인</button>
+            <button onclick="rejectBook(${b.id})" class="flex-1 py-1.5 rounded-lg bg-rose-100 text-rose-600 text-xs font-bold">반려</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openAdminEditModal(id) {
+      const book = books.find(b => b.id === id);
+      if (!book) return;
+      document.getElementById('editBookId').value = book.id;
+      document.getElementById('editTitle').value = book.title;
+      document.getElementById('editAuthor').value = book.author;
+      document.getElementById('editKeywords').value = book.keywords.join(', ');
+      document.getElementById('editDesc').value = book.desc;
+      document.getElementById('adminEditModal').classList.remove('hidden');
+    }
+
+    function saveAdminBookEdit(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById('editBookId').value);
+      const book = books.find(b => b.id === id);
+      if (!book) return;
+      book.title = document.getElementById('editTitle').value.trim();
+      book.author = document.getElementById('editAuthor').value.trim();
+      book.keywords = document.getElementById('editKeywords').value.split(',').map(k => k.trim()).filter(Boolean);
+      book.desc = document.getElementById('editDesc').value.trim();
+
+      syncBookToStore(book);
+      closeModal('adminEditModal');
+      refreshAllUI();
+      showToast('책 정보를 수정했어요!');
+    }
+
+    function renderAdminAllBooksList() {
+      const container = document.getElementById('adminAllBooksList');
+      if (!container) return;
+      if (books.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400 py-3 text-center bg-stone-50 rounded-xl">등록된 책이 없어요.</p>`;
+        return;
+      }
+      container.innerHTML = books.map(b => `
+        <div class="bg-stone-50 rounded-xl p-3 border border-stone-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-stone-900 truncate">${b.title} <span class="font-normal text-stone-500">(${b.author})</span></p>
+            <p class="text-[11px] text-stone-500 truncate">${b.keywords.map(k => `#${k}`).join(' ')} · 등록: ${b.submittedBy}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${b.status === 'approved' ? 'bg-forest-100 text-forest-700' : 'bg-amber-100 text-amber-800'}">
+              ${b.status === 'approved' ? '승인됨' : '대기'}
+            </span>
+            <button onclick="deleteBook(${b.id})" class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-600 text-[10px] font-bold hover:bg-rose-200 transition">삭제</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteBook(id) {
+      const target = books.find(b => b.id === id);
+      if (!target) return;
+      books = books.filter(b => b.id !== id);
+      savedBookIds = savedBookIds.filter(bookId => bookId !== id);
+      mySuggestedIds = mySuggestedIds.filter(bookId => bookId !== id);
+      syncUserStateToStore();
+      refreshAllUI();
+      showToast(`'${target.title}'을(를) 삭제했어요.`);
+    }
+
+    function approveBook(id) {
+      const book = books.find(b => b.id === id);
+      if (book) {
+        book.status = 'approved';
+        let kwChanged = false;
+        book.keywords.forEach(k => {
+          if (!keywords.includes(k)) {
+            keywords.push(k);
+            kwChanged = true;
+          }
+        });
+        syncBookToStore(book);
+        if (kwChanged) syncKeywordsToStore();
+        refreshAllUI();
+        showToast(`'${book.title}'이(가) 승인되어 추천 목록에 올라갔어요!`);
+      }
+    }
+
+    function rejectBook(id) {
+      books = books.filter(b => b.id !== id);
+      refreshAllUI();
+      showToast('요청을 반려했어요.');
+    }
+
+    function adminAddKeyword() {
+      const input = document.getElementById('adminNewKeyword');
+      const kw = input.value.trim();
+      if (!kw) return;
+      if (!keywords.includes(kw)) {
+        keywords.unshift(kw);
+        syncKeywordsToStore();
+        renderKeywordChips();
+        renderSugKeywordChips();
+        showToast(`'#${kw}' 키워드가 추가되었어요!`);
+      } else {
+        showToast('이미 있는 키워드예요.');
+      }
+      input.value = '';
+    }
+
+    // 키워드 칩 렌더링 및 선택 제어
+    function renderKeywordChips() {
+      const container = document.getElementById('keywordChipsContainer');
+      if (!container) return;
+      const query = (document.getElementById('keywordSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = keywords.filter(k => k.toLowerCase().includes(query));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<span class="text-xs text-stone-400">일치하는 키워드가 없어요.</span>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(k => {
+        const isSelected = selectedKeywords.includes(k);
+        return `
+          <button onclick="toggleKeyword('${k}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition active:scale-95 ${
+            isSelected
+              ? 'bg-forest-500 text-white border-forest-500 shadow-sm'
+              : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
+          }">
+            #${k}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSelectedKeywordsBar() {
+      const bar = document.getElementById('selectedKeywordsBar');
+      const countEl = document.getElementById('selectedCount');
+      if (countEl) countEl.textContent = selectedKeywords.length;
+      if (!bar) return;
+
+      if (selectedKeywords.length === 0) {
+        bar.innerHTML = `<span class="text-xs text-stone-400">아래에서 키워드를 눌러 선택해 주세요.</span>`;
+        return;
+      }
+
+      bar.innerHTML = selectedKeywords.map(k => `
+        <button onclick="toggleKeyword('${k}')" class="px-2.5 py-1 rounded-full bg-forest-100 text-forest-700 text-xs font-bold flex items-center gap-1 hover:bg-forest-200 transition">
+          #${k} <span class="text-[10px]">✕</span>
+        </button>
+      `).join('');
+    }
+
+    function toggleKeyword(kw) {
+      if (selectedKeywords.includes(kw)) {
+        selectedKeywords = selectedKeywords.filter(k => k !== kw);
+      } else {
+        if (selectedKeywords.length >= 3) {
+          showToast('키워드는 최대 3개까지 고를 수 있어요!');
+          return;
+        }
+        selectedKeywords.push(kw);
+      }
+      renderKeywordChips();
+      renderSelectedKeywordsBar();
+      renderBookResults();
+    }
+
+    function clearSelectedKeywords() {
+      selectedKeywords = [];
+      const searchInput = document.getElementById('keywordSearchInput');
+      if (searchInput) searchInput.value = '';
+      renderKeywordChips();
+      renderSelectedKeywordsBar();
+      renderBookResults();
+    }
+
+    // 링크 복사 및 공유 메시지 복사
+    function copyAppLink() {
+      const url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast('앱 주소가 복사되었어요! 반 단톡방에 공유해 보세요.');
+        }).catch(() => fallbackCopyText(url, '앱 주소가 복사되었어요!'));
+      } else {
+        fallbackCopyText(url, '앱 주소가 복사되었어요!');
+      }
+    }
+
+    function copyShareMessage() {
+      const msg = document.getElementById('shareMessagePreview')?.textContent.trim() || '';
+      const fullText = `${msg}\n${window.location.href}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText).then(() => {
+          showToast('추천 멘트와 링크가 함께 복사되었어요!');
+        }).catch(() => fallbackCopyText(fullText, '추천 멘트와 링크가 복사되었어요!'));
+      } else {
+        fallbackCopyText(fullText, '추천 멘트와 링크가 복사되었어요!');
+      }
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('복사에 실패했어요. 주소를 직접 선택해 복사해 주세요.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // 토스트 알림
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    // 인라인 이벤트 핸들러용 전역 바인딩
+    Object.assign(window, {
+      switchView,
+      openAdminBooksPage,
+      renderAdminBooksPage,
+      runRecommendation,
+      renderBookResults,
+      likeBook,
+      toggleSaveBook,
+      downloadQrCode,
+      switchHistoryTab,
+      clearHistoryConfirm,
+      openSuggestModal,
+      renderSugKeywordChips,
+      toggleSugKeyword,
+      openAdminModal,
+      verifyAdminPassword,
+      logoutAdmin,
+      closeModal,
+      submitBookSuggestion,
+      openAdminEditModal,
+      saveAdminBookEdit,
+      deleteBook,
+      approveBook,
+      rejectBook,
+      adminAddKeyword,
+      renderKeywordChips,
+      toggleKeyword,
+      clearSelectedKeywords,
+      copyAppLink,
+      copyShareMessage
+    });
+  </script>
+</body>
+</html>
